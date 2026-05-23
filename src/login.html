@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html class="dark" lang="id">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>WebGIS Portal Login - SULTRA</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0E1117;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 75, 75, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 40%);
+        }
+        .glass-card {
+            background: rgba(38, 39, 48, 0.75);
+            border: 1px solid rgba(49, 51, 63, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+        }
+        .input-glow:focus {
+            box-shadow: 0 0 12px rgba(255, 75, 75, 0.2);
+        }
+        .btn-glow {
+            box-shadow: 0 4px 15px rgba(255, 75, 75, 0.3);
+        }
+        .btn-glow:hover {
+            box-shadow: 0 6px 20px rgba(255, 75, 75, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 overflow-x-hidden">
+
+    <div class="w-full max-w-md space-y-6 transition-all duration-500 transform scale-95 opacity-0 animate-fade-in" id="login-container">
+        
+        <!-- Header Brand Info -->
+        <div class="text-center space-y-3">
+            <div class="inline-flex items-center justify-center p-3.5 bg-[#FF4B4B]/10 rounded-2xl border border-[#FF4B4B]/20 shadow-inner mb-2 animate-bounce-slow">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/b/b2/Logo_of_the_Ministry_of_Energy_and_Mineral_Resources_of_the_Republic_of_Indonesia.png" alt="ESDM Logo" class="h-12 w-auto">
+            </div>
+            <h1 class="text-2xl font-bold text-white tracking-tight">🔒 Premium WebGIS Portal</h1>
+            <p class="text-sm text-gray-400">Sistem GIS Spasial Minerba Sulawesi Tenggara</p>
+        </div>
+
+        <!-- Dynamic Error Alert box -->
+        <div id="error-alert" class="hidden p-4 bg-red-500/10 border border-red-500/30 rounded-xl flex gap-3 items-start text-red-200 transition-all duration-300">
+            <span class="material-symbols-outlined text-[20px] text-red-500 font-bold">error</span>
+            <div class="flex-grow space-y-0.5">
+                <div class="font-bold text-xs">Akses Autentikasi Gagal</div>
+                <p class="text-[11px] text-red-300/90 leading-relaxed" id="error-text">Username atau password tidak cocok!</p>
+            </div>
+            <button onclick="dismissAlert()" class="text-red-400 hover:text-white transition-colors">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
+        </div>
+
+        <!-- Main Glass Card Form -->
+        <div class="glass-card rounded-2xl p-6 border space-y-5">
+            <h2 class="text-center text-sm font-bold text-gray-200 uppercase tracking-widest border-b border-gray-700/60 pb-3">Autentikasi Pengguna</h2>
+            
+            <form onsubmit="submitForm(event)" class="space-y-4" id="login-form">
+                <div class="space-y-1.5">
+                    <label for="username" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">ID Pengguna / Username</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-[18px]">person</span>
+                        <input type="text" id="username" required placeholder="Masukkan ID pengguna..." class="w-full bg-[#1A1C23] border border-gray-700/60 rounded-xl py-2.5 pl-10 pr-4 text-xs text-white placeholder-gray-500 focus:border-[#FF4B4B] focus:ring-0 outline-none transition-all duration-200 input-glow">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="password" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Kata Sandi / Password</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-[18px]">lock</span>
+                        <input type="password" id="password" required placeholder="Masukkan kata sandi..." class="w-full bg-[#1A1C23] border border-gray-700/60 rounded-xl py-2.5 pl-10 pr-4 text-xs text-white placeholder-gray-500 focus:border-[#FF4B4B] focus:ring-0 outline-none transition-all duration-200 input-glow">
+                    </div>
+                </div>
+
+                <button type="submit" id="submit-btn" class="w-full bg-[#FF4B4B] hover:bg-[#ff2a2a] text-white font-bold py-3 rounded-xl text-xs transition-all duration-200 flex items-center justify-center gap-2 btn-glow outline-none">
+                    <span class="material-symbols-outlined text-[16px]" id="btn-icon">login</span>
+                    <span id="btn-text">Masuk ke Peta Spasial 🔑</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- WhatsApp Request Box -->
+        <div class="glass-card rounded-2xl p-5 border text-center space-y-3.5">
+            <div>
+                <p class="text-xs text-gray-200 font-bold">⚠️ Belum Memiliki Akses WebGIS?</p>
+                <p class="text-[11px] text-gray-400 leading-relaxed mt-1">
+                    Pendaftaran akun dikelola secara tertutup untuk pihak internal. Hubungi administrator <b>Mulyadi Mustamin</b> untuk meminta kredensial Anda.
+                </p>
+            </div>
+            <a href="https://wa.me/6287812326823?text=Halo%20Pak%20Mulyadi,%20saya%20ingin%20meminta%20akun%20akses%20login%20untuk%20Dashboard%20ESDM%20WIUP%20Sulawesi%20Tenggara." target="_blank" class="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold py-2.5 px-5 rounded-xl text-xs transition-all duration-200 shadow-[0_4px_10px_rgba(37,211,102,0.2)] hover:scale-[1.02]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="vertical-middle">
+                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.59 2.016 14.11 1.01 11.999 1.01 6.562 1.01 2.135 5.378 2.13 10.81c-.001 1.703.452 3.36 1.31 4.8l-.92 3.359 3.473-.919zM17.375 14.4c-.29-.145-1.72-.85-1.985-.947-.268-.099-.463-.147-.66.15-.195.295-.76.947-.93 1.14-.17.195-.34.22-.63.075-.29-.145-1.223-.45-2.33-1.439-.86-.767-1.44-1.716-1.61-2.01-.17-.294-.019-.453.125-.597.13-.13.29-.34.435-.51.145-.17.195-.29.29-.485.097-.195.048-.364-.025-.51-.073-.145-.66-1.59-.905-2.18-.24-.575-.48-.497-.66-.505-.17-.008-.365-.01-.56-.01-.195 0-.51.074-.78.364-.268.295-1.024 1.002-1.024 2.445 0 1.443 1.048 2.839 1.193 3.035.147.195 2.062 3.149 4.996 4.413.698.302 1.243.482 1.668.617.7.223 1.338.192 1.843.117.563-.083 1.72-.702 1.963-1.38.243-.678.243-1.26.17-1.38-.073-.12-.27-.195-.56-.34z"/>
+                </svg>
+                <span>Hubungi via WhatsApp</span>
+            </a>
+        </div>
+
+    </div>
+
+    <script>
+        // Smooth entry animation
+        document.addEventListener("DOMContentLoaded", () => {
+            const container = document.getElementById("login-container");
+            setTimeout(() => {
+                container.classList.remove("scale-95", "opacity-0");
+                container.classList.add("scale-100", "opacity-100");
+            }, 100);
+        });
+
+        function dismissAlert() {
+            const alert = document.getElementById("error-alert");
+            alert.classList.add("hidden");
+        }
+
+        function submitForm(event) {
+            event.preventDefault();
+            
+            const u = document.getElementById("username").value;
+            const p = document.getElementById("password").value;
+            
+            const btn = document.getElementById("submit-btn");
+            const btnIcon = document.getElementById("btn-icon");
+            const btnText = document.getElementById("btn-text");
+            const alert = document.getElementById("error-alert");
+            const errorText = document.getElementById("error-text");
+
+            // Show loading state
+            btn.disabled = true;
+            btn.classList.add("opacity-75", "cursor-not-allowed");
+            btnIcon.innerText = "autorenew";
+            btnIcon.classList.add("animate-spin");
+            btnText.innerText = "Memverifikasi Kredensial...";
+            alert.classList.add("hidden");
+
+            // Send POST AJAX request to FastAPI
+            const params = new URLSearchParams();
+            params.append('username', u);
+            params.append('password', p);
+
+            fetch('/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: params
+            })
+            .then(async response => {
+                if (response.ok) {
+                    // Redirect on success
+                    btnText.innerText = "Akses Diterima! Memuat Peta...";
+                    btnIcon.innerText = "explore";
+                    btnIcon.classList.remove("animate-spin");
+                    setTimeout(() => {
+                        window.location.href = "/";
+                    }, 800);
+                } else {
+                    const data = await response.json();
+                    throw new Error(data.detail || "ID Pengguna atau Kata Sandi Salah!");
+                }
+            })
+            .catch(err => {
+                // Restore button
+                btn.disabled = false;
+                btn.classList.remove("opacity-75", "cursor-not-allowed");
+                btnIcon.innerText = "login";
+                btnIcon.classList.remove("animate-spin");
+                btnText.innerText = "Masuk ke Peta Spasial 🔑";
+
+                // Show alert
+                errorText.innerText = err.message;
+                alert.classList.remove("hidden");
+            });
+        }
+    </script>
+</body>
+</html>

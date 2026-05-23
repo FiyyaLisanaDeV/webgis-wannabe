@@ -1,0 +1,24 @@
+# Virtual environment
+venv/
+.venv/
+ENV/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Local configuration / IDEs
+.vscode/
+.idea/
+.project
+.pydevproject
+
+# Anti-Gravity conversation and scratch files
+scratch/
+.gemini/
+brain/
+*.log

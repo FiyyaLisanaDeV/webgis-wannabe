@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html class="light" lang="id">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>MangoMap Spatial Portal - SULTRA</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Turf.js for advanced browser-side geospatial operations -->
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+    <!-- Leaflet Geoman for premium drawing toolbars -->
+    <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.css" />
+    <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
+
+    <!-- Tailwind Configuration -->
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                "primary": "var(--primary)",
+                "primary-container": "var(--primary-container)",
+                "on-primary-container": "var(--on-primary-container)",
+                "on-primary": "var(--on-primary)",
+                "background": "var(--background)",
+                "surface": "var(--surface)",
+                "surface-dim": "var(--surface-dim)",
+                "surface-bright": "var(--surface-bright)",
+                "surface-container": "var(--surface-container)",
+                "surface-container-low": "var(--surface-container-low)",
+                "on-surface": "var(--on-surface)",
+                "on-background": "var(--on-surface)",
+                "on-surface-variant": "var(--on-surface-variant)",
+                "outline": "var(--outline)",
+                "outline-variant": "var(--outline-variant)",
+                "secondary": "var(--secondary)",
+                "on-secondary": "var(--on-secondary)",
+                "surface-container-high": "var(--surface-container)",
+                "surface-container-highest": "var(--surface-container)",
+                "surface-variant": "var(--surface-variant)"
+            },
+            "borderRadius": {
+                "DEFAULT": "8px",
+                "lg": "12px",
+                "xl": "16px",
+                "full": "9999px"
+            },
+            "spacing": {
+                "unit": "4px",
+                "gutter": "16px",
+                "margin-sm": "8px",
+                "sidebar-width": "320px",
+                "margin-lg": "24px",
+                "panel-padding": "12px",
+                "margin-md": "16px"
+            }
+          }
+        }
+      }
+    </script>
+    
+    <style>
+        :root {
+            --primary: #FF4B4B;
+            --primary-container: #FFEBEB;
+            --on-primary-container: #FF4B4B;
+            --on-primary: #FFFFFF;
+            
+            --background: #FFFFFF;
+            --surface: #FFFFFF;
+            --surface-dim: #F8F9FA;
+            --surface-bright: #E9ECEF;
+            
+            --surface-container: #F0F2F6;
+            --surface-container-low: #F8F9FA;
+            
+            --on-surface: #31333F;
+            --on-background: #31333F;
+            --on-surface-variant: #555762;
+            
+            --outline: #808495;
+            --outline-variant: #E6E9EF;
+            
+            --secondary: #E2E8F0;
+            --on-secondary: #31333F;
+            
+            --glass-bg: rgba(255, 255, 255, 0.9);
+            --glass-border: rgba(230, 233, 239, 0.8);
+            
+            --popup-bg: #FFFFFF;
+            --popup-text: #31333F;
+            --popup-border: #E6E9EF;
+        }
+
+        .dark {
+            --primary: #FF4B4B;
+            --primary-container: #3C1E1E;
+            --on-primary-container: #FF8F8F;
+            --on-primary: #FAFAFA;
+            
+            --background: #0E1117;
+            --surface: #0E1117;
+            --surface-dim: #050608;
+            --surface-bright: #1E222B;
+            
+            --surface-container: #262730;
+            --surface-container-low: #1A1C23;
+            
+            --on-surface: #FAFAFA;
+            --on-background: #FAFAFA;
+            --on-surface-variant: #C4C7D0;
+            
+            --outline: #808495;
+            --outline-variant: #31333F;
+            
+            --secondary: #31333F;
+            --on-secondary: #FAFAFA;
+            
+            --glass-bg: rgba(38, 39, 48, 0.95);
+            --glass-border: rgba(49, 51, 63, 0.8);
+            
+            --popup-bg: #1A1C23;
+            --popup-text: #FAFAFA;
+            --popup-border: #31333F;
+        }
+
+        .map-gradient-overlay {
+            background: radial-gradient(circle at center, transparent 0%, rgba(49, 51, 63, 0.1) 100%);
+            transition: background 0.3s;
+        }
+        .dark .map-gradient-overlay {
+            background: radial-gradient(circle at center, transparent 0%, rgba(5, 6, 8, 0.4) 100%);
+        }
+        .glass-panel {
+            background: var(--glass-bg);
+            border-color: var(--glass-border) !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .map-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Custom Leaflet styling to match dark/light theme */
+        .leaflet-container {
+            background: var(--background) !important;
+        }
+        .leaflet-bar {
+            border: 1px solid var(--outline-variant) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+            border-radius: 8px !important;
+            overflow: hidden;
+        }
+        .leaflet-bar a {
+            background-color: var(--surface) !important;
+            color: var(--on-surface) !important;
+            border-bottom: 1px solid var(--outline-variant) !important;
+            transition: all 0.2s;
+        }
+        .leaflet-bar a:hover {
+            background-color: var(--surface-bright) !important;
+            color: var(--primary) !important;
+        }
+        .leaflet-popup-content-wrapper {
+            background: var(--popup-bg) !important;
+            color: var(--popup-text) !important;
+            border: 1px solid var(--popup-border) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12) !important;
+            backdrop-filter: blur(4px);
+        }
+        .leaflet-popup-tip {
+            background: var(--popup-bg) !important;
+            border: 1px solid var(--popup-border) !important;
+        }
+        /* Hide default zoom controls, we have custom floating ones */
+        .leaflet-control-zoom {
+            display: none !important;
+        }
+        .leaflet-control-attribution {
+            background: var(--glass-bg) !important;
+            color: var(--on-surface-variant) !important;
+            font-size: 10px !important;
+            border-radius: 4px;
+            border: 1px solid var(--outline-variant);
+        }
+        .leaflet-control-attribution a {
+            color: var(--primary) !important;
+        }
+
+        /* Collapsible Layout Transitions */
+        header {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        aside, #ai-chatbot-panel {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), top 0.3s cubic-bezier(0.4, 0, 0.2, 1), height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        main {
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding-top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Header Collapsed State */
+        .header-collapsed header {
+            transform: translateY(-100%);
+        }
+        .header-collapsed aside, .header-collapsed #ai-chatbot-panel {
+            top: 0px !important;
+            height: calc(100vh - 32px) !important;
+        }
+        .header-collapsed main {
+            padding-top: 0px !important;
+        }
+        .header-collapsed #header-toggle-btn {
+            top: 0px !important;
+            border-radius: 0 0 8px 8px;
+        }
+
+        /* Sidebar Collapsed State */
+        .sidebar-collapsed aside {
+            transform: translateX(-100%);
+        }
+        .sidebar-collapsed main {
+            margin-left: 0px !important;
+        }
+
+        /* Shift Leaflet Geoman top-left controls so they don't get covered by header and sidebar */
+        .leaflet-top.leaflet-left {
+            top: 80px !important;
+            left: 340px !important;
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000 !important;
+        }
+
+        .sidebar-collapsed .leaflet-top.leaflet-left {
+            left: 20px !important;
+        }
+
+        .header-collapsed .leaflet-top.leaflet-left {
+            top: 20px !important;
+        }
+
+        /* Custom range slider styling for premium WebGIS look */
+        input[type="range"].range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 4px;
+            background: var(--surface-bright);
+            outline: none;
+            transition: background 0.2s;
+        }
+        input[type="range"].range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(255, 75, 75, 0.4);
+            border: 2px solid var(--surface);
+            transition: transform 0.1s, background 0.1s;
+        }
+        input[type="range"].range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+            background: #ff2a2a;
+        }
+        input[type="range"].range-slider::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(255, 75, 75, 0.4);
+            border: 2px solid var(--surface);
+            transition: transform 0.1s;
+        }
+        input[type="range"].range-slider::-moz-range-thumb:hover {
+            transform: scale(1.25);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-sans overflow-hidden select-none transition-colors duration-300">
+
+    <!-- Leaflet Background Map Container -->
+    <div id="map" class="map-canvas"></div>
+    
+    <div class="fixed inset-0 map-gradient-overlay pointer-events-none z-[5]"></div>
+
+    <!-- Header Toggle Tab Button -->
+    <button id="header-toggle-btn" onclick="toggleHeader()" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-14 h-5 bg-surface-container border border-outline-variant border-t-0 rounded-b-lg text-primary flex items-center justify-center hover:bg-surface-bright shadow-lg transition-all duration-300 pointer-events-auto outline-none" title="Tampilkan/Sembunyikan Menu Atas">
+        <span class="material-symbols-outlined text-[16px] font-bold" id="header-toggle-icon">expand_less</span>
+    </button>
+
+    <!-- Top Navigation Bar -->
+    <header class="fixed top-0 left-0 w-full z-50 h-16 bg-surface border-b border-outline-variant flex justify-between items-center px-gutter transition-colors duration-300">
+        <div class="flex items-center gap-margin-md">
+            <span class="font-bold text-lg text-primary tracking-tight">MangoMap Spatial Portal</span>
+            <span class="text-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded border border-outline-variant">SULTRA region</span>
+        </div>
+        <div class="flex items-center gap-margin-md">
+            <button onclick="resetMap()" class="p-2 rounded-full hover:bg-surface-bright transition-all text-primary flex items-center justify-center" title="Reset View">
+                <span class="material-symbols-outlined text-[20px]">explore</span>
+            </button>
+            <button class="p-2 rounded-full hover:bg-surface-bright transition-all text-on-surface-variant flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">notifications</span>
+            </button>
+            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">
+                AD
+            </div>
+        </div>
+    </header>
+
+    <!-- Side Navigation Bar -->
+    <aside class="fixed left-0 top-16 h-[calc(100vh-96px)] z-40 w-sidebar-width bg-surface-container border-r border-outline-variant flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+        
+        <!-- Sidebar Toggle Tab Button -->
+        <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="absolute top-1/2 -translate-y-1/2 right-[-20px] z-[60] w-5 h-16 bg-surface-container border border-outline-variant border-l-0 rounded-r-lg text-primary flex items-center justify-center hover:bg-surface-bright shadow-lg transition-all duration-300 pointer-events-auto outline-none" title="Tampilkan/Sembunyikan Panel Kontrol">
+            <span class="material-symbols-outlined text-[16px] font-bold" id="sidebar-toggle-icon">chevron_left</span>
+        </button>
+
+        <div class="p-margin-md space-y-unit flex-shrink-0">
+            <div class="flex items-center gap-margin-sm p-margin-sm mb-margin-sm">
+                <div class="w-10 h-10 bg-primary-container rounded-lg flex items-center justify-center text-primary shadow-md">
+                    <span class="material-symbols-outlined font-bold">map</span>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-on-surface">Portal Peta Premium</h2>
+                    <p class="text-[10px] text-on-surface-variant uppercase tracking-widest font-mono">MangoMap Engine</p>
+                </div>
+            </div>
+            
+            <!-- Sidebar Navigation Tabs -->
+            <div class="grid grid-cols-5 gap-1 bg-surface-dim p-1 rounded-lg border border-outline-variant transition-colors duration-300">
+                <button id="tab-btn-layers" onclick="switchTab('layers')" class="flex flex-col items-center justify-center p-2 rounded text-on-surface-variant hover:text-primary transition-all" title="Layers">
+                    <span class="material-symbols-outlined text-[20px]">layers</span>
+                    <span class="text-[9px] mt-0.5 font-semibold">Layers</span>
+                </button>
+                <button id="tab-btn-search" onclick="switchTab('search')" class="flex flex-col items-center justify-center p-2 rounded text-primary bg-surface-variant font-bold transition-all" title="Search">
+                    <span class="material-symbols-outlined text-[20px]">manage_search</span>
+                    <span class="text-[9px] mt-0.5 font-semibold">Search</span>
+                </button>
+                <button id="tab-btn-legend" onclick="switchTab('legend')" class="flex flex-col items-center justify-center p-2 rounded text-on-surface-variant hover:text-primary transition-all" title="Legend">
+                    <span class="material-symbols-outlined text-[20px]">list_alt</span>
+                    <span class="text-[9px] mt-0.5 font-semibold">Legend</span>
+                </button>
+                <button id="tab-btn-analysis" onclick="switchTab('analysis')" class="flex flex-col items-center justify-center p-2 rounded text-on-surface-variant hover:text-primary transition-all" title="Analysis">
+                    <span class="material-symbols-outlined text-[20px]">analytics</span>
+                    <span class="text-[9px] mt-0.5 font-semibold">Stats</span>
+                </button>
+                <button id="tab-btn-basemaps" onclick="switchTab('basemaps')" class="flex flex-col items-center justify-center p-2 rounded text-on-surface-variant hover:text-primary transition-all" title="Basemaps">
+                    <span class="material-symbols-outlined text-[20px]">map</span>
+                    <span class="text-[9px] mt-0.5 font-semibold">Base</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Scrollable Sidebar Panel Contents -->
+        <div class="flex-1 overflow-y-auto px-margin-md pb-margin-lg space-y-margin-lg">
+            
+            <!-- PANEL: SEARCH (Default) -->
+            <div id="panel-search" class="space-y-margin-md pt-2">
+                <h3 class="text-xs font-bold text-primary uppercase tracking-wider">Pencarian Spasial</h3>
+                <p class="text-xs text-on-surface-variant leading-relaxed">Cari perusahaan WIUP atau titik cadangan mineral untuk terbang (auto-pan) dan mengunci objek di peta secara instan.</p>
+                
+                <div class="space-y-margin-md border-t border-outline-variant/60 pt-margin-md">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Pilih Perusahaan WIUP</label>
+                        <select id="search-company-select" onchange="onCompanySelect()" class="w-full bg-surface-dim border border-outline-variant rounded-lg text-xs py-2.5 px-3 focus:border-primary focus:ring-1 focus:ring-primary outline-none text-on-surface transition-colors duration-300">
+                            <option value="">-- Pilih Perusahaan --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Pilih Titik Cadangan</label>
+                        <select id="search-reserve-select" onchange="onReserveSelect()" class="w-full bg-surface-dim border border-outline-variant rounded-lg text-xs py-2.5 px-3 focus:border-primary focus:ring-1 focus:ring-primary outline-none text-on-surface transition-colors duration-300">
+                            <option value="">-- Pilih Titik Cadangan --</option>
+                        </select>
+                    </div>
+                    
+                    <button onclick="clearSearch()" class="w-full bg-surface-variant border border-outline-variant hover:bg-surface-bright text-on-surface font-bold py-2.5 rounded-lg text-xs transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                        <span class="material-symbols-outlined text-[16px]">restart_alt</span>
+                        <span>Reset Peta & Highlight</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL: LAYERS & OPACITY -->
+            <div id="panel-layers" class="hidden space-y-margin-md pt-2">
+                <h3 class="text-xs font-bold text-primary uppercase tracking-wider">Layer & Transparansi</h3>
+                <p class="text-xs text-on-surface-variant">Aktifkan layer pertambangan dan atur transparansinya untuk mendeteksi tumpukan spasial secara presisi.</p>
+                
+                <div class="space-y-3 border-t border-outline-variant/60 pt-margin-md">
+                    <!-- IUP OP Slider Card -->
+                    <div id="card-layer-op" class="p-3 bg-surface-dim/40 border border-outline-variant/60 rounded-xl space-y-2.5 hover:border-primary/40 transition-all duration-300 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="layer-chk-op" checked onchange="toggleLayerGroup('op')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer transition-all">
+                                <label for="layer-chk-op" class="text-xs font-bold text-on-surface flex items-center gap-2 cursor-pointer select-none">
+                                    <span class="w-3 h-3 rounded-full bg-[#d97706] shadow-sm inline-block"></span>
+                                    IUP Operasi Produksi
+                                </label>
+                            </div>
+                            <span id="txt-opacity-op" class="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-surface-bright text-on-surface-variant shadow-inner">55%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[15px] text-on-surface-variant">opacity</span>
+                            <input type="range" id="slider-opacity-op" min="0" max="100" value="55" oninput="updateOpacity('op')" class="flex-grow accent-primary bg-surface-bright h-1 rounded-lg outline-none cursor-pointer range-slider">
+                        </div>
+                    </div>
+                    
+                    <!-- IUP Eksp Slider Card -->
+                    <div id="card-layer-eksp" class="p-3 bg-surface-dim/40 border border-outline-variant/60 rounded-xl space-y-2.5 hover:border-primary/40 transition-all duration-300 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="layer-chk-eksp" checked onchange="toggleLayerGroup('eksp')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer transition-all">
+                                <label for="layer-chk-eksp" class="text-xs font-bold text-on-surface flex items-center gap-2 cursor-pointer select-none">
+                                    <span class="w-3 h-3 rounded-full bg-[#0284c7] shadow-sm inline-block"></span>
+                                    IUP Eksplorasi
+                                </label>
+                            </div>
+                            <span id="txt-opacity-eksp" class="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-surface-bright text-on-surface-variant shadow-inner">55%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[15px] text-on-surface-variant">opacity</span>
+                            <input type="range" id="slider-opacity-eksp" min="0" max="100" value="55" oninput="updateOpacity('eksp')" class="flex-grow accent-primary bg-surface-bright h-1 rounded-lg outline-none cursor-pointer range-slider">
+                        </div>
+                    </div>
+
+                    <!-- KK Vale Slider Card -->
+                    <div id="card-layer-kk" class="p-3 bg-surface-dim/40 border border-outline-variant/60 rounded-xl space-y-2.5 hover:border-primary/40 transition-all duration-300 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="layer-chk-kk" checked onchange="toggleLayerGroup('kk')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer transition-all">
+                                <label for="layer-chk-kk" class="text-xs font-bold text-on-surface flex items-center gap-2 cursor-pointer select-none">
+                                    <span class="w-3 h-3 rounded-full bg-[#8B5CF6] border border-[#F59E0B] shadow-sm inline-block"></span>
+                                    KK & PKP2B (Vale)
+                                </label>
+                            </div>
+                            <span id="txt-opacity-kk" class="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-surface-bright text-on-surface-variant shadow-inner">60%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[15px] text-on-surface-variant">opacity</span>
+                            <input type="range" id="slider-opacity-kk" min="0" max="100" value="60" oninput="updateOpacity('kk')" class="flex-grow accent-primary bg-surface-bright h-1 rounded-lg outline-none cursor-pointer range-slider">
+                        </div>
+                    </div>
+
+                    <!-- IPPKH Slider Card -->
+                    <div id="card-layer-ippkh" class="p-3 bg-surface-dim/40 border border-outline-variant/60 rounded-xl space-y-2.5 hover:border-primary/40 transition-all duration-300 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="layer-chk-ippkh" onchange="toggleLayerGroup('ippkh')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer transition-all">
+                                <label for="layer-chk-ippkh" class="text-xs font-bold text-on-surface flex items-center gap-2 cursor-pointer select-none">
+                                    <span class="w-3 h-3 rounded-full bg-[#10B981] border border-dashed border-[#064e3b] shadow-sm inline-block"></span>
+                                    Overlay IPPKH KLHK
+                                </label>
+                            </div>
+                            <span id="txt-opacity-ippkh" class="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-surface-bright text-on-surface-variant shadow-inner">45%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[15px] text-on-surface-variant">opacity</span>
+                            <input type="range" id="slider-opacity-ippkh" min="0" max="100" value="45" oninput="updateOpacity('ippkh')" class="flex-grow accent-primary bg-surface-bright h-1 rounded-lg outline-none cursor-pointer range-slider">
+                        </div>
+                    </div>
+                    
+                    <!-- Titik Cadangan Card -->
+                    <div id="card-layer-reserves" class="p-3 bg-surface-dim/40 border border-outline-variant/60 rounded-xl flex items-center justify-between hover:border-primary/40 transition-all duration-300 shadow-sm">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="layer-chk-reserves" checked onchange="toggleReserves()" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer transition-all">
+                            <label for="layer-chk-reserves" class="text-xs font-bold text-on-surface flex items-center gap-2 cursor-pointer select-none">
+                                <span class="text-sm">💎</span>
+                                Titik Cadangan Minerba
+                            </label>
+                        </div>
+                        <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary-container text-primary shadow-sm">Active</span>
+                    </div>
+
+                    <!-- WMS Selection Card -->
+                    <div class="p-4 bg-surface-dim/40 border border-outline-variant/60 rounded-xl space-y-3 hover:border-primary/40 transition-all duration-300 shadow-sm mt-2">
+                        <label class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[15px] text-primary">public</span>
+                            Peta Tematik WMS ESDM
+                        </label>
+                        <div class="space-y-2 text-xs border-t border-outline-variant/60 pt-2.5">
+                            <div class="flex items-center justify-between p-1.5 hover:bg-surface-bright/50 rounded-lg transition-all">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="wms-chk-hutan" onchange="toggleWMS('hutan')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer">
+                                    <label for="wms-chk-hutan" class="text-xs font-semibold text-on-surface cursor-pointer select-none">🌳 Kawasan Hutan</label>
+                                </div>
+                                <span class="text-[9px] font-mono text-on-surface-variant bg-surface-bright px-1 py-0.5 rounded">WMS</span>
+                            </div>
+                            <div class="flex items-center justify-between p-1.5 hover:bg-surface-bright/50 rounded-lg transition-all">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="wms-chk-listrik" onchange="toggleWMS('listrik')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer">
+                                    <label for="wms-chk-listrik" class="text-xs font-semibold text-on-surface cursor-pointer select-none">⚡ Jaringan Listrik</label>
+                                </div>
+                                <span class="text-[9px] font-mono text-on-surface-variant bg-surface-bright px-1 py-0.5 rounded">WMS</span>
+                            </div>
+                            <div class="flex items-center justify-between p-1.5 hover:bg-surface-bright/50 rounded-lg transition-all">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="wms-chk-panas" onchange="toggleWMS('panas')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer">
+                                    <label for="wms-chk-panas" class="text-xs font-semibold text-on-surface cursor-pointer select-none">🔥 Potensi Panas Bumi</label>
+                                </div>
+                                <span class="text-[9px] font-mono text-on-surface-variant bg-surface-bright px-1 py-0.5 rounded">WMS</span>
+                            </div>
+                            <div class="flex items-center justify-between p-1.5 hover:bg-surface-bright/50 rounded-lg transition-all">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="wms-chk-gempa" onchange="toggleWMS('gempa')" class="rounded-md bg-surface-dim border-outline-variant text-primary focus:ring-primary w-4 h-4 cursor-pointer">
+                                    <label for="wms-chk-gempa" class="text-xs font-semibold text-on-surface cursor-pointer select-none">🌋 Kebencanaan Gempa</label>
+                                </div>
+                                <span class="text-[9px] font-mono text-on-surface-variant bg-surface-bright px-1 py-0.5 rounded">WMS</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL: LEGEND -->
+            <div id="panel-legend" class="hidden space-y-margin-md pt-2">
+                <h3 class="text-xs font-bold text-primary uppercase tracking-wider">Legenda Peta</h3>
+                <div class="space-y-3 border-t border-outline-variant/60 pt-margin-md">
+                    <div class="flex items-center gap-margin-sm">
+                        <div class="w-4 h-4 rounded border border-[#d97706] bg-[#d97706]/50"></div>
+                        <span class="text-xs text-on-surface-variant">IUP Operasi Produksi</span>
+                    </div>
+                    <div class="flex items-center gap-margin-sm">
+                        <div class="w-4 h-4 rounded border border-[#0284c7] bg-[#0284c7]/50"></div>
+                        <span class="text-xs text-on-surface-variant">IUP Eksplorasi</span>
+                    </div>
+                    <div class="flex items-center gap-margin-sm">
+                        <div class="w-4 h-4 rounded border border-[#F59E0B] bg-[#8B5CF6]/60"></div>
+                        <span class="text-xs text-on-surface-variant">KK & PKP2B (PT Vale OP)</span>
+                    </div>
+                    <div class="flex items-center gap-margin-sm">
+                        <div class="w-4 h-4 rounded border-2 border-dashed border-[#064e3b] bg-[#10B981]/45"></div>
+                        <span class="text-xs text-on-surface-variant">Overlay IPPKH KLHK</span>
+                    </div>
+                    
+                    <div class="border-t border-outline-variant/60 pt-3 space-y-2">
+                        <label class="text-[9px] font-bold text-on-surface-variant uppercase tracking-wider block">Titik Cadangan Minerba</label>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#10B981] border border-white inline-block"></span>
+                            <span class="text-[11px] text-on-surface-variant">Nikel (Laterit OP)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#F59E0B] border border-white inline-block"></span>
+                            <span class="text-[11px] text-on-surface-variant">Emas (Aluvial)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#374151] border border-white inline-block"></span>
+                            <span class="text-[11px] text-on-surface-variant">Aspal (Bitumen Buton)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#6B7280] border border-white inline-block"></span>
+                            <span class="text-[11px] text-on-surface-variant">Batubara Langgikima</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#EF4444] border border-white inline-block"></span>
+                            <span class="text-[11px] text-on-surface-variant">Bijih Besi Laonti</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL: STATS / ANALYSIS -->
+            <div id="panel-analysis" class="hidden space-y-margin-md pt-2">
+                <h3 class="text-xs font-bold text-primary uppercase tracking-wider">Statistik Spasial Sultra</h3>
+                <p class="text-xs text-on-surface-variant leading-relaxed">Kompilasi luas tumpang tindih kawasan hutan (IPPKH) dan pembagian komoditas terdaftar.</p>
+                
+                <div class="space-y-margin-md border-t border-outline-variant/60 pt-margin-md font-mono">
+                    <div class="bg-surface-dim p-3 rounded-lg border border-outline-variant space-y-1">
+                        <div class="text-[10px] text-on-surface-variant uppercase">TOTAL IUP TERDAFTAR</div>
+                        <div id="stats-total-iup" class="text-xl font-bold text-primary">-- IUP</div>
+                    </div>
+                    <div class="bg-surface-dim p-3 rounded-lg border border-outline-variant space-y-1">
+                        <div class="text-[10px] text-on-surface-variant uppercase">LUAS KONSESI WIUP</div>
+                        <div id="stats-total-luas" class="text-xl font-bold text-on-surface">-- Ha</div>
+                    </div>
+                    <div class="bg-surface-dim p-3 rounded-lg border border-outline-variant space-y-1">
+                        <div class="text-[10px] text-on-surface-variant uppercase">LUAS TUMPANG TINDIH IPPKH</div>
+                        <div id="stats-total-ippkh" class="text-xl font-bold text-primary">-- Ha</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL: BASEMAPS -->
+            <div id="panel-basemaps" class="hidden space-y-margin-md pt-2">
+                <h3 class="text-xs font-bold text-primary uppercase tracking-wider">Pilih Basemap</h3>
+                
+                <div class="space-y-margin-md border-t border-outline-variant/60 pt-margin-md">
+                    <select id="basemap-select" onchange="onBasemapSelect()" class="w-full bg-surface-dim border border-outline-variant rounded-lg text-xs py-2.5 px-3 focus:border-primary focus:ring-1 focus:ring-primary outline-none text-on-surface transition-colors duration-300">
+                        <option value="maxar">🛰️ Maxar High-Res (Esri)</option>
+                        <option value="google_hybrid">🌍 Google Earth Hybrid</option>
+                        <option value="google_satellite">🛰️ Google Earth Satellite</option>
+                        <option value="carto">🗺️ CartoDB Positron</option>
+                        <option value="osm">🛣️ OpenStreetMap</option>
+                    </select>
+                    
+                    <!-- Dynamic Basemap Metadata Box -->
+                    <div id="basemap-meta" class="bg-surface-dim p-3.5 rounded-lg border border-outline-variant text-[11px] leading-relaxed space-y-1.5">
+                        <div class="font-bold text-primary text-xs">🛰️ Detail Basemap Aktif</div>
+                        <div><b>Penyedia:</b> <span id="meta-provider">Maxar Technologies</span></div>
+                        <div><b>Resolusi Lensa:</b> <span id="meta-res">30 cm - 50 cm / pixel</span></div>
+                        <div><b>Satelit/Sensor:</b> <span id="meta-sensor">WorldView-3 / GeoEye-1</span></div>
+                        <div id="meta-char" class="text-on-surface-variant text-[10px] border-t border-outline-variant pt-1.5 mt-1.5">Citra resolusi ultra tinggi yang sangat tajam untuk pemantauan pit tambang, hauling road, dan stockpile nikel Sultra.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROVENANCE: MENGENAI DATA -->
+            <div class="border-t border-outline-variant pt-4 flex-shrink-0">
+                <details class="group select-none" open>
+                    <summary class="flex justify-between items-center font-bold text-xs text-on-surface hover:text-primary cursor-pointer outline-none">
+                        <span>ℹ️ Mengenai Data</span>
+                        <span class="material-symbols-outlined text-xs transition-transform group-open:rotate-180">expand_more</span>
+                    </summary>
+                    <div class="text-[10px] leading-relaxed text-on-surface-variant space-y-2 mt-2">
+                        <p><b>🛰️ Citra Satelit:</b><br>
+                        • <b>Maxar (Esri):</b> Pemotretan kompilasi berkala tahun <b>2024 s/d 2026</b>.<br>
+                        • <b>Wayback History:</b> Lihat perbandingan tanggal spesifik di:</p>
+                        <div class="text-center py-1">
+                            <a href="https://livingatlas.arcgis.com/wayback/#active=44930&mapCenter=122.25%2C-4.15%2C9" target="_blank" class="bg-primary hover:opacity-90 text-white font-bold px-3 py-1 rounded inline-block text-[9px] shadow-sm">
+                                🗺️ Wayback Sultra
+                            </a>
+                        </div>
+                        <p class="border-t border-outline-variant pt-2"><b>⛏️ Geoportal ESDM RI:</b><br>
+                        Live Sync via REST API. Data terfilter secara regional 100% Sulawesi Tenggara.</p>
+                        <p class="border-t border-outline-variant pt-2"><b>🌳 Kehutanan KLHK:</b><br>
+                        Data tumpang tindih beririsan langsung dengan perizinan kehutanan IPPKH (hijau bergaris putus-putus).</p>
+                    </div>
+                </details>
+            </div>
+
+        </div>
+
+        <div class="mt-auto p-margin-md space-y-unit border-t border-outline-variant flex-shrink-0">
+            <div class="text-center text-[10px] font-mono text-on-surface-variant/70 py-1">
+                mulyadi mustamin with love wkwkw
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="ml-sidebar-width pt-16 h-screen relative z-10 overflow-hidden pointer-events-none transition-all duration-300">
+        
+        <!-- Top Stats Overlay (HUD) -->
+        <div id="hud-overlay" class="absolute top-margin-lg left-1/2 -translate-x-1/2 w-[580px] z-20 pointer-events-auto transition-all duration-500 transform scale-100 opacity-100">
+            <div class="glass-panel p-panel-padding rounded-xl border shadow-xl relative">
+                <!-- Close Button -->
+                <button onclick="closeHud()" class="absolute top-2 right-2 text-on-surface-variant hover:text-primary transition-colors duration-200 focus:outline-none w-6 h-6 flex items-center justify-center rounded-full hover:bg-surface-bright" title="Tutup Ringkasan">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+                
+                <div class="flex items-center justify-between mb-margin-sm">
+                    <div class="flex items-center gap-margin-sm">
+                        <div class="p-2 bg-primary-container rounded-lg flex items-center justify-center text-primary">
+                            <span class="material-symbols-outlined font-bold text-[20px]">public</span>
+                        </div>
+                        <div>
+                            <h1 class="text-xs font-bold text-on-surface">SULTRA Concession Analytics</h1>
+                            <p class="text-[10px] text-on-surface-variant">Real-time Mining Spatial Database Monitoring</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-margin-sm mr-6">
+                        <span class="flex items-center gap-1 text-[9px] font-bold text-primary bg-primary-container px-2.5 py-0.5 rounded-full border border-primary/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> SYSTEM OK
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-margin-md border-t border-outline-variant pt-margin-sm font-mono text-center">
+                    <div class="border-r border-outline-variant">
+                        <p class="text-[9px] text-on-surface-variant uppercase tracking-wider">Active WIUP</p>
+                        <p id="hud-total-iup" class="text-lg font-bold text-primary">--</p>
+                    </div>
+                    <div class="border-r border-outline-variant">
+                        <p class="text-[9px] text-on-surface-variant uppercase tracking-wider">WIUP Area</p>
+                        <p id="hud-total-area" class="text-lg font-bold text-on-surface">--</p>
+                    </div>
+                    <div>
+                        <p class="text-[9px] text-on-surface-variant uppercase tracking-wider">IPPKH Overlap</p>
+                        <p id="hud-total-ippkh" class="text-lg font-bold text-on-surface">--</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Map Controls (Right) -->
+        <div id="map-controls-right" class="absolute right-margin-lg top-margin-lg flex flex-col gap-margin-sm z-20 pointer-events-auto transition-all duration-300">
+            <div class="flex flex-col bg-surface-container/95 rounded-lg border border-outline-variant overflow-hidden shadow-lg">
+                <button onclick="map.zoomIn()" class="w-9 h-9 flex items-center justify-center hover:bg-surface-bright text-on-surface transition-colors border-b border-outline-variant">
+                    <span class="material-symbols-outlined text-[20px]">add</span>
+                </button>
+                <button onclick="map.zoomOut()" class="w-9 h-9 flex items-center justify-center hover:bg-surface-bright text-on-surface transition-colors">
+                    <span class="material-symbols-outlined text-[20px]">remove</span>
+                </button>
+            </div>
+            
+            <button onclick="resetMap()" class="w-9 h-9 flex items-center justify-center bg-surface-container/95 rounded-lg border border-outline-variant hover:bg-surface-bright text-primary shadow-lg" title="Focus Sultra">
+                <span class="material-symbols-outlined text-[20px]">explore</span>
+            </button>
+            
+            <button onclick="switchTab('layers')" class="w-9 h-9 flex items-center justify-center bg-surface-container/95 rounded-lg border border-outline-variant hover:bg-surface-bright text-on-surface shadow-lg" title="Control Panel">
+                <span class="material-symbols-outlined text-[20px]">layers</span>
+            </button>
+            
+            <button onclick="toggleTheme()" class="w-9 h-9 flex items-center justify-center bg-surface-container/95 rounded-lg border border-outline-variant hover:bg-surface-bright text-primary shadow-lg" title="Ganti Tema">
+                <span class="material-symbols-outlined text-[20px]" id="theme-toggle-icon">dark_mode</span>
+            </button>
+
+            <!-- Mode Informatif AI Robot Toggle -->
+            <button id="info-mode-btn" onclick="toggleInformativeMode()" class="w-9 h-9 flex items-center justify-center bg-surface-container/95 rounded-lg border border-outline-variant hover:bg-surface-bright text-on-surface shadow-lg transition-all duration-300 relative" title="Aktifkan Mode Informatif Spasial-Regulasi">
+                <span class="material-symbols-outlined text-[20px]" id="info-mode-icon">smart_toy</span>
+                <!-- Active Indicator Dot -->
+                <span id="info-mode-dot" class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-primary border-2 border-surface-container hidden animate-pulse"></span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Spatial Compliance & Regulation Dashboard Panel (Right Sidebar) -->
+    <div id="ai-chatbot-panel" class="fixed right-0 top-16 w-[380px] h-[calc(100vh-96px)] bg-surface-container/95 border-l border-outline-variant z-40 flex flex-col overflow-hidden transition-all duration-300 ease-in-out transform translate-x-full shadow-2xl glass-panel hidden">
+        <!-- Header -->
+        <div class="p-margin-md border-b border-outline-variant/60 flex items-center justify-between bg-surface-dim/50 flex-shrink-0">
+            <div class="flex items-center gap-margin-sm">
+                <div class="w-8 h-8 bg-primary-container rounded-lg flex items-center justify-center text-primary shadow-sm">
+                    <span class="material-symbols-outlined text-[18px] font-bold">gavel</span>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-on-surface">Analisis Hukum Spasial</h3>
+                    <p class="text-[9px] text-[#10B981] font-semibold flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span> SPATIAL COMPLIANCE DETECTOR
+                    </p>
+                </div>
+            </div>
+            <button onclick="toggleInformativeMode()" class="text-on-surface-variant hover:text-primary transition-colors focus:outline-none w-6 h-6 flex items-center justify-center rounded-full hover:bg-surface-bright">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <!-- Scrollable Dashboard Content -->
+        <div id="analysis-report-container" class="flex-grow overflow-y-auto p-margin-md space-y-margin-md select-text">
+            
+            <!-- PLACEHOLDER (When no geometry is drawn) -->
+            <div id="report-placeholder" class="flex flex-col items-center justify-center text-center py-16 px-4 space-y-4">
+                <div class="w-16 h-16 rounded-full bg-primary-container/60 flex items-center justify-center text-primary shadow-inner animate-pulse">
+                    <span class="material-symbols-outlined text-[32px]">polyline</span>
+                </div>
+                <div class="space-y-1.5">
+                    <h4 class="text-sm font-bold text-on-surface">Menunggu Geometri Spasial</h4>
+                    <p class="text-xs text-on-surface-variant leading-relaxed">Gunakan **Alat Gambar (Polygon/Rectangle)** di sudut kiri atas peta untuk memulai analisis kepatuhan hukum kawasan pertambangan.</p>
+                </div>
+                <div class="p-3 bg-surface-dim border border-outline-variant rounded-lg text-[10px] text-left text-on-surface-variant space-y-1.5 w-full">
+                    <div class="font-bold text-primary flex items-center gap-1">
+                        <span class="material-symbols-outlined text-xs">shield</span>
+                        Cakupan Telaah Regulasi:
+                    </div>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>Izin Usaha Pertambangan (IUP OP/Eksp)</li>
+                        <li>Kontrak Karya PT Vale Indonesia</li>
+                        <li>Kawasan Hutan & PPKH (IPPKH) KLHK</li>
+                        <li>Sanksi Denda & Pidana UU Minerba & Kehutanan</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- RESULTS CONTAINER (Initially Hidden) -->
+            <div id="report-results" class="hidden space-y-margin-md">
+                
+                <!-- CARD 1: Telemetry Card -->
+                <div class="p-3.5 bg-surface-bright/20 border border-outline-variant rounded-xl space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">📐 Telemetri & Delineasi</span>
+                        <span id="badge-compliance-status" class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Clean & Clear</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs font-mono border-t border-outline-variant/60 pt-2">
+                        <div>
+                            <div class="text-[9px] text-on-surface-variant uppercase font-sans">Luas Delineasi</div>
+                            <div id="telemetry-area" class="font-bold text-sm text-primary">-- Ha</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-on-surface-variant uppercase font-sans">Centroid Titik</div>
+                            <div id="telemetry-coords" class="font-bold text-sm text-on-surface">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 2: Concession Overlap Table Card -->
+                <div class="p-3.5 bg-surface-bright/20 border border-outline-variant rounded-xl space-y-2">
+                    <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block">⚠️ Analisis Tumpang Tindih</span>
+                    <div class="border-t border-outline-variant/60 pt-2">
+                        <div id="overlap-empty" class="text-xs text-on-surface-variant/80 py-2 italic text-center">
+                            Tidak terdeteksi tumpang tindih dengan konsesi IUP OP/Eksp atau KK terdaftar (Wilayah Bebas/Koridor).
+                        </div>
+                        <div id="overlap-list" class="space-y-2 hidden">
+                            <!-- Injected by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 3: Law References Warning Card -->
+                <div class="p-3.5 bg-surface-bright/20 border border-outline-variant rounded-xl space-y-2">
+                    <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block">⚖️ Rujukan Aspek Hukum & Sanksi</span>
+                    <div id="violations-container" class="space-y-2.5 border-t border-outline-variant/60 pt-2">
+                        <!-- Injected by JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="fixed bottom-0 left-0 w-full z-50 h-8 flex items-center justify-between px-gutter bg-surface border-t border-outline-variant transition-colors duration-300">
+        <span class="font-mono text-[9px] text-on-surface-variant">© 2026 MangoMap Spatial Portal - High Precision GIS</span>
+        <div class="flex gap-margin-lg text-[9px] font-mono">
+            <span class="text-on-surface-variant">WGS 84 (EPSG:4326)</span>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE GIS JAVASCRIPT ENGINE -->
+    <script>
+        // Data Interpolation from python
+        const wiupGeo = {{WIUP_GEOJSON}};
+        const valeGeo = {{VALE_GEOJSON}};
+        const reserves = {{RESERVES_DB}};
+
+        // Global Map Variables
+        let map;
+        let basemaps = {};
+        let activeBasemap = 'maxar';
+        
+        // Layer Group Objects
+        let layerGroups = {
+            op: null,
+            eksp: null,
+            kk: null,
+            ippkh: null
+        };
+        
+        let reserveMarkersGroup = null;
+        let searchHighlightLayer = null;
+        
+        // Active Opacities
+        let opacities = {
+            op: 0.55,
+            eksp: 0.55,
+            kk: 0.60,
+            ippkh: 0.45
+        };
+
+        // Active WMS layers
+        let wmsLayers = {
+            hutan: null,
+            listrik: null,
+            panas: null,
+            gempa: null
+        };
+
+        // Initialize Map & Theme
+        document.addEventListener("DOMContentLoaded", function() {
+            // Theme Initialization
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const htmlTag = document.documentElement;
+            const themeIcon = document.getElementById('theme-toggle-icon');
+            if (savedTheme === 'dark') {
+                htmlTag.classList.add('dark');
+                htmlTag.classList.remove('light');
+                if (themeIcon) themeIcon.innerText = 'light_mode';
+            } else {
+                htmlTag.classList.add('light');
+                htmlTag.classList.remove('dark');
+                if (themeIcon) themeIcon.innerText = 'dark_mode';
+            }
+
+            // Map Setup
+            map = L.map('map', {
+                center: [-4.12, 122.10],
+                zoom: 8.5,
+                zoomControl: false,
+                attributionControl: true
+            });
+
+            // Set up all basemaps
+            basemaps.maxar = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri, Maxar, Earthstar Geographics'
+            });
+            basemaps.google_hybrid = L.tileLayer('http://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                attribution: 'Google CNES / Airbus'
+            });
+            basemaps.google_satellite = L.tileLayer('http://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                attribution: 'Google Satellite'
+            });
+            basemaps.carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; CartoDB &copy; OpenStreetMap contributors'
+            });
+            basemaps.osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            });
+
+            // Set Default Basemap
+            basemaps.maxar.addTo(map);
+
+            // Process data layers
+            processWIUPLayers();
+            loadKKLayer();
+            loadReservesMarkers();
+            populateDropdowns();
+            calculateStats();
+            updateCardStyles(); // Apply initial card styling
+
+            // Check if HUD was closed in this session
+            if (sessionStorage.getItem('hud_closed') === 'true') {
+                const hud = document.getElementById('hud-overlay');
+                if (hud) hud.style.display = 'none';
+            }
+        });
+
+        // Close HUD Overlay dynamically
+        function closeHud() {
+            const hud = document.getElementById('hud-overlay');
+            if (hud) {
+                hud.classList.remove('scale-100', 'opacity-100');
+                hud.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    hud.style.display = 'none';
+                }, 500);
+            }
+        }
+
+        // --- INFORMATIVE MODE & SPATIAL REGULATION ENGINE ---
+        let isInformativeModeActive = false;
+        let drawnLayers = [];
+        let activeAnalysisData = null;
+
+        function toggleInformativeMode(forceState) {
+            const btn = document.getElementById('info-mode-btn');
+            const dot = document.getElementById('info-mode-dot');
+            const panel = document.getElementById('ai-chatbot-panel');
+            const controls = document.getElementById('map-controls-right');
+
+            const nextState = (forceState !== undefined) ? forceState : !isInformativeModeActive;
+            
+            if (nextState) {
+                // Activate Informative Mode
+                isInformativeModeActive = true;
+                btn.classList.add('text-primary', 'bg-primary-container');
+                btn.classList.remove('text-on-surface');
+                dot.classList.remove('hidden');
+                
+                panel.classList.remove('hidden', 'translate-x-full');
+                if (controls) controls.style.right = 'calc(16px + 380px)';
+
+                // Initialize Geoman drawing controls
+                initGeomanControls();
+            } else {
+                // Deactivate Informative Mode
+                isInformativeModeActive = false;
+                btn.classList.remove('text-primary', 'bg-primary-container');
+                btn.classList.add('text-on-surface');
+                dot.classList.add('hidden');
+                
+                panel.classList.add('translate-x-full');
+                setTimeout(() => {
+                    panel.classList.add('hidden');
+                }, 300);
+                
+                if (controls) controls.style.right = '16px';
+
+                // Disable Geoman drawing controls & clear drawings
+                disableGeomanControls();
+            }
+            setTimeout(() => { map.invalidateSize(); }, 300);
+        }
+
+        function initGeomanControls() {
+            map.pm.addControls({
+                position: 'topleft',
+                drawMarker: false,
+                drawCircleMarker: false,
+                drawPolyline: false,
+                drawRectangle: true,
+                drawPolygon: true,
+                drawCircle: false,
+                editMode: true,
+                dragMode: false,
+                cutPolygon: false,
+                removalMode: true
+            });
+
+            // Set drawing styling to Streamlit Red theme
+            map.pm.setPathOptions({
+                color: '#FF4B4B',
+                fillColor: '#FF4B4B',
+                fillOpacity: 0.3,
+                weight: 3
+            });
+
+            // Bind create event
+            map.on('pm:create', handleDrawnGeometry);
+
+            // Bind remove event
+            map.on('pm:remove', handleDrawnGeometryRemoved);
+        }
+
+        function disableGeomanControls() {
+            map.pm.removeControls();
+            map.off('pm:create', handleDrawnGeometry);
+            map.off('pm:remove', handleDrawnGeometryRemoved);
+            
+            // Remove drawn layers
+            drawnLayers.forEach(l => map.removeLayer(l));
+            drawnLayers = [];
+            
+            resetChatbotContext();
+        }
+
+        function handleDrawnGeometry(e) {
+            const layer = e.layer;
+            drawnLayers.push(layer);
+
+            // Clear previous highlight
+            if (searchHighlightLayer) {
+                map.removeLayer(searchHighlightLayer);
+                searchHighlightLayer = null;
+            }
+
+            const geojson = layer.toGeoJSON();
+            analyzeDrawnGeometry(geojson, layer);
+        }
+
+        function handleDrawnGeometryRemoved(e) {
+            drawnLayers = drawnLayers.filter(l => l !== e.layer);
+            if (drawnLayers.length === 0) {
+                resetChatbotContext();
+            }
+        }
+
+        const LAW_REFERENCES = {
+            diluar_iup: {
+                title: "Pertambangan Tanpa Izin Resmi (PETI)",
+                law: "Pasal 158 UU No. 3 Tahun 2020 (Perubahan UU Minerba)",
+                desc: "Melakukan penambangan secara aktif di luar koordinat batas peta wilayah IUP resmi negara.",
+                penalty: "Pidana penjara paling lama 5 tahun dan denda paling banyak Rp100.000.000.000 (Seratus Miliar Rupiah). Wajib menyita alat berat & hasil mineral ilegal.",
+                action: "Hentikan penambangan sekarang! Penggalian di koridor liar dinilai pidana mutlak. Ajukan penyesuaian koordinat resmi / lelang WIUP baru ke KESDM.",
+                severity: "HIGH"
+            },
+            tumpang_tindih: {
+                title: "Sengketa Tumpang Tindih Wilayah Konsesi",
+                law: "Pasal 135 & 136 UU No. 3 Tahun 2020 (Perubahan UU Minerba)",
+                desc: "Operasi pertambangan berada pada area yang beririsan langsung dengan perizinan sah pihak lain.",
+                penalty: "Dilarang memulai penambangan sebelum ganti rugi perdata/persetujuan hak atas tanah diselesaikan.",
+                action: "Lakukan mediasi kemitraan formal dengan pihak tumpang tindih. Laporkan pakta kerja sama spasial ke Dinas ESDM untuk status Clean & Clear.",
+                severity: "MEDIUM"
+            },
+            perambahan_hutan: {
+                title: "Pertambangan Kawasan Hutan Tanpa Izin PPKH",
+                law: "Pasal 38 UU No. 41 Tahun 1999 (Kehutanan) jo. UU Cipta Kerja No. 6/2023",
+                desc: "Aktivitas pembukaan lahan kehutanan tanpa adanya Persetujuan Penggunaan Kawasan Hutan (PPKH) KLHK.",
+                penalty: "Pidana penjara paling lama 10 tahun dan denda paling banyak Rp7.500.000.000 (Tujuh Setengah Miliar Rupiah).",
+                action: "Tarik alat berat keluar dari batas kawasan hutan. Ajukan izin PPKH melalui platform OSS-RBA dan selesaikan kelayakan AMDAL/Persetujuan Lingkungan.",
+                severity: "HIGH"
+            },
+            hutan_lindung_openpit: {
+                title: "Larangan Metode Tambang Terbuka di Hutan Lindung",
+                law: "Pasal 38 Ayat 4 UU No. 41 Tahun 1999 tentang Kehutanan",
+                desc: "Mengoperasikan tambang dengan metode terbuka (open-pit) di dalam zonasi Hutan Lindung (HL).",
+                penalty: "Dilarang mutlak secara administratif. Pelanggaran diancam sanksi perusakan lingkungan hidup berat (UU PPLH No. 32/2009, penjara 3-10 tahun, denda Rp3-10 Miliar).",
+                action: "Batalkan pit galian terbuka pada area ini. Alihkan ke metode Tambang Bawah Tanah (Underground) dengan penguatan struktural ketat sesuai izin KLHK.",
+                severity: "HIGH"
+            },
+            vale_kk: {
+                title: "Penyerobotan Wilayah Kontrak Karya PT Vale Indonesia",
+                law: "Pasal 169A UU No. 3 Tahun 2020 tentang Perubahan UU Minerba",
+                desc: "Wilayah tambang teridentifikasi menabrak hak konsesi Kontrak Karya (KK) aktif milik PT Vale Indonesia Tbk.",
+                penalty: "IUP tumpang tindih sepihak batal demi hukum karena melanggar jaminan regulasi transisi nasional.",
+                action: "Hentikan perluasan pit tambang di wilayah ini. Lakukan koordinasi perihal batas penciutan wilayah (relinquishment) dengan pihak PT Vale.",
+                severity: "MEDIUM"
+            }
+        };
+
+        function analyzeDrawnGeometry(geojson, layer) {
+            // Force compliance dashboard panel open if closed
+            const panel = document.getElementById('ai-chatbot-panel');
+            if (panel.classList.contains('translate-x-full')) {
+                toggleInformativeMode(true);
+            }
+
+            const drawnGeom = geojson.geometry;
+            const drawnAreaSqM = turf.area(geojson);
+            const drawnAreaHa = drawnAreaSqM / 10000;
+
+            let overlaps = [];
+            let valeOverlapHa = 0;
+            let inForest = false;
+            let forestType = "HUTAN PRODUKSI (HP)";
+            let isHL = false;
+            let hasIppkh = false;
+            let ippkhSk = "";
+
+            // Check intersections with WIUP
+            if (wiupGeo && wiupGeo.features) {
+                wiupGeo.features.forEach(feat => {
+                    try {
+                        let intersect = turf.intersect(drawnGeom, feat.geometry);
+                        if (intersect) {
+                            const area = turf.area(intersect) / 10000;
+                            if (area > 0.01) {
+                                const props = feat.properties || {};
+                                overlaps.push({
+                                    name: props.nama_usaha || "Konsesi WIUP",
+                                    sk: props.sk_iup || "-",
+                                    type: props.kegiatan || "IUP",
+                                    komoditas: props.komoditas || "NIKEL",
+                                    area: area,
+                                    no_ppkh: props.no_ppkh,
+                                    nama_ppkh: props.nama_ppkh,
+                                    luas_ppkh: props.luas_ppkh
+                                });
+                            }
+                        }
+                    } catch(err) {}
+                });
+            }
+
+            // Check intersections with Vale Kontrak Karya (KK)
+            if (valeGeo && valeGeo.features) {
+                valeGeo.features.forEach(feat => {
+                    try {
+                        let intersect = turf.intersect(drawnGeom, feat.geometry);
+                        if (intersect) {
+                            const area = turf.area(intersect) / 10000;
+                            if (area > 0.01) {
+                                valeOverlapHa += area;
+                                overlaps.push({
+                                    name: "PT Vale Indonesia Tbk (Kontrak Karya)",
+                                    sk: "Keppres OP / IUPK Kelanjutan",
+                                    type: "KONTRAK KARYA OP",
+                                    komoditas: "NIKEL",
+                                    area: area,
+                                    no_ppkh: "Ada"
+                                });
+                            }
+                        }
+                    } catch(err) {}
+                });
+            }
+
+            // Determine if inside Forestry zone based on active IPPKH or coordinate bounds
+            const centroid = turf.centroid(geojson);
+            const coords = centroid.geometry.coordinates;
+            
+            // Realistic mock forestry layout for Sultra
+            if (coords[1] < -3.8 || overlaps.some(o => o.no_ppkh && o.no_ppkh !== "null" && o.no_ppkh.trim() !== "")) {
+                inForest = true;
+                if (coords[0] < 122.1) {
+                    forestType = "HUTAN LINDUNG (HL)";
+                    isHL = true;
+                } else {
+                    forestType = "HUTAN PRODUKSI TERBATAS (HPT)";
+                    isHL = false;
+                }
+            }
+
+            // Check for existing active IPPKH / PPKH
+            const activeIppkhs = overlaps.filter(o => o.no_ppkh && o.no_ppkh !== "null" && o.no_ppkh !== "NULL" && o.no_ppkh.trim() !== "");
+            if (activeIppkhs.length > 0) {
+                hasIppkh = true;
+                ippkhSk = activeIppkhs[0].no_ppkh;
+            }
+
+            // Compile spatial flags
+            const flags = {
+                tumpang_tindih: overlaps.length > 1,
+                diluar_iup: overlaps.length === 0,
+                perambahan_hutan: inForest && !hasIppkh,
+                hutan_lindung_openpit: inForest && isHL,
+                vale_kk: valeOverlapHa > 0
+            };
+
+            activeAnalysisData = {
+                areaHa: drawnAreaHa,
+                overlaps: overlaps,
+                flags: flags,
+                forestType: forestType,
+                hasIppkh: hasIppkh,
+                ippkhSk: ippkhSk,
+                centroidCoords: coords
+            };
+
+            // Trigger visual compliance dashboard rendering
+            renderSpatialReport(activeAnalysisData);
+        }
+
+        function resetChatbotContext() {
+            renderSpatialReport(null);
+            activeAnalysisData = null;
+        }
+
+        function renderSpatialReport(data) {
+            const placeholder = document.getElementById('report-placeholder');
+            const results = document.getElementById('report-results');
+            
+            if (!data) {
+                placeholder.classList.remove('hidden');
+                results.classList.add('hidden');
+                return;
+            }
+            
+            placeholder.classList.add('hidden');
+            results.classList.remove('hidden');
+            
+            // Set area and coords
+            document.getElementById('telemetry-area').innerText = `${data.areaHa.toFixed(2)} Ha`;
+            
+            // Get centroid coordinate
+            const coords = data.centroidCoords;
+            document.getElementById('telemetry-coords').innerText = `${coords[1].toFixed(5)}, ${coords[0].toFixed(5)}`;
+            
+            // Set compliance status badge
+            const badge = document.getElementById('badge-compliance-status');
+            
+            if (data.flags.hutan_lindung_openpit || data.flags.perambahan_hutan || data.flags.diluar_iup) {
+                badge.className = "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-100 text-red-800";
+                badge.innerText = "PELANGGARAN BERAT";
+            } else if (data.flags.vale_kk) {
+                badge.className = "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+                badge.innerText = "RISIKO KONFLIK";
+            } else {
+                badge.className = "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+                badge.innerText = "Clean & Clear";
+            }
+            
+            // Render Overlaps
+            const emptyOverlap = document.getElementById('overlap-empty');
+            const overlapList = document.getElementById('overlap-list');
+            overlapList.innerHTML = "";
+            
+            if (data.overlaps.length > 0) {
+                emptyOverlap.classList.add('hidden');
+                overlapList.classList.remove('hidden');
+                
+                data.overlaps.forEach(o => {
+                    const row = document.createElement('div');
+                    row.className = "p-2.5 bg-surface-dim rounded-lg border border-outline-variant/60 flex flex-col gap-1";
+                    
+                    let typeColor = "text-[#d97706] bg-[#d97706]/10 border-[#d97706]/20";
+                    if (o.type.includes("EKSPLORASI")) {
+                        typeColor = "text-[#0284c7] bg-[#0284c7]/10 border-[#0284c7]/20";
+                    } else if (o.type.includes("KONTRAK KARYA")) {
+                        typeColor = "text-[#8B5CF6] bg-[#8B5CF6]/10 border-[#8B5CF6]/20";
+                    }
+                    
+                    row.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <span class="font-bold text-on-surface text-[11px] max-w-[70%]">${o.name}</span>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${typeColor}">${o.type}</span>
+                        </div>
+                        <div class="text-[10px] text-on-surface-variant font-mono space-y-0.5 mt-1">
+                            <div>SK: ${o.sk}</div>
+                            <div>Komoditas: ${o.komoditas}</div>
+                            <div class="font-bold text-primary">Irisan Luas: ~${o.area.toFixed(2)} Ha</div>
+                        </div>
+                    `;
+                    overlapList.appendChild(row);
+                });
+            } else {
+                emptyOverlap.classList.remove('hidden');
+                overlapList.classList.add('hidden');
+            }
+            
+            // Render Violations
+            const violationsContainer = document.getElementById('violations-container');
+            violationsContainer.innerHTML = "";
+            
+            let triggeredRefs = [];
+            if (data.flags.diluar_iup) triggeredRefs.push('diluar_iup');
+            if (data.flags.perambahan_hutan) triggeredRefs.push('perambahan_hutan');
+            if (data.flags.hutan_lindung_openpit) triggeredRefs.push('hutan_lindung_openpit');
+            if (data.flags.vale_kk) triggeredRefs.push('vale_kk');
+            if (data.overlaps.length > 1) triggeredRefs.push('tumpang_tindih');
+            
+            if (triggeredRefs.length > 0) {
+                triggeredRefs.forEach(key => {
+                    const ref = LAW_REFERENCES[key];
+                    const card = renderViolationAlert(ref);
+                    violationsContainer.appendChild(card);
+                });
+            } else {
+                const cleanCard = document.createElement('div');
+                cleanCard.className = "p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-xs flex gap-2.5 items-start text-emerald-800 dark:text-emerald-300";
+                cleanCard.innerHTML = `
+                    <span class="material-symbols-outlined text-[18px] text-emerald-500">check_circle</span>
+                    <div class="space-y-1">
+                        <div class="font-bold">Kepatuhan Hukum Terpenuhi</div>
+                        <p class="text-[10px] leading-relaxed">Geometri yang dianalisis mematuhi regulasi Minerba dan tidak beririsan dengan batasan hukum sensitif atau kawasan hutan terlarang.</p>
+                    </div>
+                `;
+                violationsContainer.appendChild(cleanCard);
+            }
+        }
+
+        function renderViolationAlert(ref) {
+            const card = document.createElement('div');
+            
+            let severityStyle = "";
+            let icon = "";
+            let iconColor = "";
+            
+            if (ref.severity === 'HIGH') {
+                severityStyle = "border-red-500 bg-red-500/5 shadow-[0_0_10px_rgba(239,68,68,0.2)]";
+                icon = "error";
+                iconColor = "text-red-500";
+            } else {
+                severityStyle = "border-amber-500 bg-amber-500/5 shadow-[0_0_10px_rgba(245,158,11,0.2)]";
+                icon = "warning";
+                iconColor = "text-amber-500";
+            }
+            
+            card.className = `p-3.5 border-2 rounded-xl transition-all duration-300 ${severityStyle} flex flex-col gap-2`;
+            card.innerHTML = `
+                <div class="flex gap-2 items-start">
+                    <span class="material-symbols-outlined ${iconColor} text-[20px] font-bold animate-pulse">${icon}</span>
+                    <div class="space-y-0.5">
+                        <h4 class="text-xs font-bold text-on-surface">${ref.title}</h4>
+                        <div class="text-[9px] font-mono text-on-surface-variant">${ref.law}</div>
+                    </div>
+                </div>
+                <div class="text-[10px] space-y-1.5 leading-relaxed text-on-surface-variant font-sans pt-1 border-t border-outline-variant/40">
+                    <div><b>Deskripsi:</b> ${ref.desc}</div>
+                    <div class="text-red-600 dark:text-red-400 font-semibold"><b>Sanksi & Denda:</b> ${ref.penalty}</div>
+                    <div class="p-2 bg-surface rounded border border-outline-variant/40 text-[9px] text-on-surface mt-1 leading-normal font-mono">
+                        <span class="font-bold text-primary block mb-0.5">💡 REKOMENDASI TINDAKAN:</span>
+                        ${ref.action}
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function updateCardStyles() {
+            const cards = {
+                op: { chk: 'layer-chk-op', card: 'card-layer-op', color: 'rgba(217, 119, 6, 0.3)', border: '#d97706' },
+                eksp: { chk: 'layer-chk-eksp', card: 'card-layer-eksp', color: 'rgba(2, 132, 199, 0.3)', border: '#0284c7' },
+                kk: { chk: 'layer-chk-kk', card: 'card-layer-kk', color: 'rgba(139, 92, 246, 0.3)', border: '#8B5CF6' },
+                ippkh: { chk: 'layer-chk-ippkh', card: 'card-layer-ippkh', color: 'rgba(16, 185, 129, 0.3)', border: '#10B981' },
+                reserves: { chk: 'layer-chk-reserves', card: 'card-layer-reserves', color: 'rgba(255, 75, 75, 0.3)', border: '#FF4B4B' }
+            };
+
+            for (const key in cards) {
+                const item = cards[key];
+                const chkEl = document.getElementById(item.chk);
+                const cardEl = document.getElementById(item.card);
+                if (chkEl && cardEl) {
+                    if (chkEl.checked) {
+                        cardEl.style.borderColor = item.border;
+                        cardEl.style.boxShadow = `0 4px 14px ${item.color}`;
+                    } else {
+                        cardEl.style.borderColor = '';
+                        cardEl.style.boxShadow = '';
+                    }
+                }
+            }
+        }
+
+        // Toggle Theme Action
+        function toggleTheme() {
+            const htmlTag = document.documentElement;
+            const themeIcon = document.getElementById('theme-toggle-icon');
+            if (htmlTag.classList.contains('dark')) {
+                htmlTag.classList.remove('dark');
+                htmlTag.classList.add('light');
+                themeIcon.innerText = 'dark_mode';
+                localStorage.setItem('theme', 'light');
+            } else {
+                htmlTag.classList.remove('light');
+                htmlTag.classList.add('dark');
+                themeIcon.innerText = 'light_mode';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Toggle Sidebar Drawer
+        function toggleSidebar() {
+            const body = document.body;
+            const sidebarIcon = document.getElementById('sidebar-toggle-icon');
+            if (body.classList.contains('sidebar-collapsed')) {
+                body.classList.remove('sidebar-collapsed');
+                sidebarIcon.innerText = 'chevron_left';
+            } else {
+                body.classList.add('sidebar-collapsed');
+                sidebarIcon.innerText = 'chevron_right';
+            }
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 300);
+        }
+
+        // Toggle Header Menu
+        function toggleHeader() {
+            const body = document.body;
+            const headerIcon = document.getElementById('header-toggle-icon');
+            const headerBtn = document.getElementById('header-toggle-btn');
+            
+            if (body.classList.contains('header-collapsed')) {
+                body.classList.remove('header-collapsed');
+                headerIcon.innerText = 'expand_less';
+                headerBtn.style.top = '64px';
+            } else {
+                body.classList.add('header-collapsed');
+                headerIcon.innerText = 'expand_more';
+                headerBtn.style.top = '0px';
+            }
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 300);
+        }
+
+        // Tab Switcher Logic
+        function switchTab(tabId) {
+            const tabs = ['search', 'layers', 'legend', 'analysis', 'basemaps'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                
+                if (t === tabId) {
+                    btn.classList.add('bg-surface-variant', 'text-primary', 'font-bold');
+                    btn.classList.remove('text-on-surface-variant');
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('bg-surface-variant', 'text-primary', 'font-bold');
+                    btn.classList.add('text-on-surface-variant');
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        // Parse WIUP GeoJSON features by category
+        function processWIUPLayers() {
+            const opFeatures = [];
+            const ekspFeatures = [];
+            const ippkhFeatures = [];
+
+            if (wiupGeo && wiupGeo.features) {
+                wiupGeo.features.forEach(f => {
+                    const props = f.properties || {};
+                    const isIup = (props.jenis_izin || "IUP").trim().toUpperCase() === "IUP";
+                    
+                    if (isIup) {
+                        const kegiatan = (props.kegiatan || "").trim().toUpperCase();
+                        if (kegiatan.includes("OPERASI") || kegiatan.includes("PRODUKSI") || kegiatan.includes("OP")) {
+                            opFeatures.push(f);
+                        } else {
+                            ekspFeatures.push(f);
+                        }
+                    }
+
+                    // PPKH overlay
+                    if (props.no_ppkh && props.no_ppkh !== "null" && props.no_ppkh !== "NULL" && props.no_ppkh.trim() !== "") {
+                        ippkhFeatures.push(f);
+                    }
+                });
+            }
+
+            // Create L.geoJSON for IUP OP
+            layerGroups.op = L.geoJSON({type: "FeatureCollection", features: opFeatures}, {
+                style: function() {
+                    return { 
+                        fillColor: "#d97706", 
+                        color: "#d97706", 
+                        weight: 1.5, 
+                        fillOpacity: opacities.op,
+                        opacity: opacities.op
+                    };
+                },
+                onEachFeature: setupTooltip
+            }).addTo(map);
+
+            // Create L.geoJSON for IUP Eksplorasi
+            layerGroups.eksp = L.geoJSON({type: "FeatureCollection", features: ekspFeatures}, {
+                style: function() {
+                    return { 
+                        fillColor: "#0284c7", 
+                        color: "#0284c7", 
+                        weight: 1.5, 
+                        fillOpacity: opacities.eksp,
+                        opacity: opacities.eksp
+                    };
+                },
+                onEachFeature: setupTooltip
+            }).addTo(map);
+
+            // Create L.geoJSON for IPPKH
+            layerGroups.ippkh = L.geoJSON({type: "FeatureCollection", features: ippkhFeatures}, {
+                style: function() {
+                    return { 
+                        fillColor: "#10B981", 
+                        color: "#064e3b", 
+                        weight: 2, 
+                        dashArray: "6, 6",
+                        fillOpacity: opacities.ippkh * 0.4,
+                        opacity: opacities.ippkh
+                    };
+                },
+                onEachFeature: setupForestTooltip
+            });
+        }
+
+        function loadKKLayer() {
+            if (valeGeo && valeGeo.features) {
+                layerGroups.kk = L.geoJSON(valeGeo, {
+                    style: function() {
+                        return { 
+                            fillColor: "#8B5CF6", 
+                            color: "#F59E0B", 
+                            weight: 2.5, 
+                            fillOpacity: opacities.kk,
+                            opacity: opacities.kk
+                        };
+                    },
+                    onEachFeature: setupTooltip
+                }).addTo(map);
+            }
+        }
+
+        function setupTooltip(feature, layer) {
+            const props = feature.properties || {};
+            const content = `
+                <div class="text-xs p-1 space-y-1 select-none font-sans" style="line-height: 1.35; width: 220px;">
+                    <div class="font-bold text-primary text-sm border-b border-outline-variant pb-1 mb-1">⛏️ ${props.nama_usaha || 'Tanpa Nama'}</div>
+                    <div><b>SK IUP:</b> ${props.sk_iup || '-'}</div>
+                    <div><b>Kabupaten:</b> ${props.nama_kab || '-'}</div>
+                    <div><b>Status:</b> ${props.kegiatan || '-'}</div>
+                    <div><b>Komoditas:</b> <span class="bg-primary-container text-primary font-bold px-1.5 py-0.5 rounded text-[10px]">${props.komoditas || 'NIKEL'}</span></div>
+                    <div><b>Luas Lahan:</b> ${parseFloat(props.luas_sk || 0).toLocaleString('id-ID')} Ha</div>
+                </div>
+            `;
+            layer.bindPopup(content);
+            
+            // Hover effect
+            layer.on({
+                mouseover: function(e) {
+                    const activeL = e.target;
+                    activeL.setStyle({
+                        weight: 3.5,
+                        color: '#ef4444'
+                    });
+                },
+                mouseout: function(e) {
+                    const target = e.target;
+                    if (layerGroups.op && layerGroups.op.hasLayer(target)) {
+                        layerGroups.op.resetStyle(target);
+                    } else if (layerGroups.eksp && layerGroups.eksp.hasLayer(target)) {
+                        layerGroups.eksp.resetStyle(target);
+                    } else if (layerGroups.kk && layerGroups.kk.hasLayer(target)) {
+                        layerGroups.kk.resetStyle(target);
+                    }
+                }
+            });
+        }
+
+        function setupForestTooltip(feature, layer) {
+            const props = feature.properties || {};
+            const content = `
+                <div class="text-xs p-1 space-y-1 select-none font-sans" style="line-height: 1.35; width: 220px;">
+                    <div class="font-bold text-[#10B981] text-sm border-b border-outline-variant pb-1 mb-1">🌳 Tumpang Tindih IPPKH</div>
+                    <div><b>Perusahaan:</b> ${props.nama_usaha || '-'}</div>
+                    <div><b>SK IPPKH:</b> ${props.no_ppkh || '-'}</div>
+                    <div><b>Nama Izin:</b> ${props.nama_ppkh || '-'}</div>
+                    <div><b>Luas Hutan:</b> ${parseFloat(props.luas_ppkh || 0).toLocaleString('id-ID')} Ha</div>
+                    <div><b>Status Kawasan:</b> ${props.status || 'HUTAN LINDUNG'}</div>
+                </div>
+            `;
+            layer.bindPopup(content);
+
+            // Hover effect for IPPKH
+            layer.on({
+                mouseover: function(e) {
+                    const activeL = e.target;
+                    activeL.setStyle({
+                        weight: 4,
+                        color: '#059669'
+                    });
+                },
+                mouseout: function(e) {
+                    const target = e.target;
+                    if (layerGroups.ippkh && layerGroups.ippkh.hasLayer(target)) {
+                        layerGroups.ippkh.resetStyle(target);
+                    }
+                }
+            });
+        }
+
+        // Load Pulsing Markers for Reserves
+        function loadReservesMarkers() {
+            reserveMarkersGroup = L.layerGroup().addTo(map);
+
+            const commColors = {
+                "NIKEL": "#10B981",
+                "EMAS": "#F59E0B",
+                "ASPAL": "#374151",
+                "BATUBARA": "#6B7280",
+                "BIJIH BESI": "#EF4444"
+            };
+
+            reserves.forEach((pt, index) => {
+                const color = commColors[pt.komoditas] || "#3b82f6";
+                
+                // DivIcon containing dynamic pulsing html
+                const iconHtml = `
+                    <div style="position: relative; width: 28px; height: 28px;">
+                        <div style="position: absolute; width: 12px; height: 12px; background-color: ${color}; border-radius: 50%; top: 8px; left: 8px; box-shadow: 0 0 8px ${color}; z-index: 2; border: 2.5px solid white;"></div>
+                        <div class="pulsing-wave" style="position: absolute; width: 28px; height: 28px; background-color: ${color}; border-radius: 50%; opacity: 0.4; z-index: 1;"></div>
+                    </div>
+                `;
+
+                // Add pulsator stylesheet to doc
+                if (index === 0) {
+                    const style = document.createElement('style');
+                    style.innerHTML = `
+                        @keyframes pulse_res {
+                            0% { transform: scale(0.4); opacity: 0.9; }
+                            100% { transform: scale(2.2); opacity: 0; }
+                        }
+                        .pulsing-wave {
+                            animation: pulse_res 1.8s infinite ease-in-out;
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+
+                const popupHtml = `
+                    <div class="text-xs p-1 space-y-1.5 select-none font-sans" style="line-height: 1.4; width: 230px;">
+                        <div class="font-bold text-primary text-sm border-b border-outline-variant pb-1">💎 ${pt.nama}</div>
+                        <div><b>Komoditas:</b> <span class="bg-primary-container text-primary font-bold px-1.5 py-0.5 rounded text-[10px]">${pt.komoditas}</span></div>
+                        <div><b>Kabupaten:</b> ${pt.kabupaten}</div>
+                        <div><b>Estimasi Cadangan:</b> ${pt.estimated_reserves}</div>
+                        <div><b>Kadar/Kualitas:</b> ${pt.kadar}</div>
+                        <div><b>Operator:</b> ${pt.operator}</div>
+                        <div class="bg-surface-dim p-2 rounded text-[10px] text-on-surface-variant mt-1.5 border-l-2 border-primary">${pt.deskripsi}</div>
+                    </div>
+                `;
+
+                const markerIcon = L.divIcon({
+                    html: iconHtml,
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14],
+                    className: 'custom-reserve-icon'
+                });
+
+                L.marker([pt.latitude, pt.longitude], {icon: markerIcon})
+                    .bindPopup(popupHtml)
+                    .addTo(reserveMarkersGroup);
+            });
+        }
+
+        // Toggles & Sliders
+        function toggleLayerGroup(layerKey) {
+            const chk = document.getElementById(`layer-chk-${layerKey}`);
+            const layer = layerGroups[layerKey];
+            
+            if (!layer) return;
+
+            if (chk.checked) {
+                if (!map.hasLayer(layer)) {
+                    layer.addTo(map);
+                }
+                const sliderVal = document.getElementById(`slider-opacity-${layerKey}`).value;
+                const opVal = parseFloat(sliderVal) / 100;
+                if (layerKey === 'ippkh') {
+                    layer.setStyle({ 
+                        fillOpacity: opVal * 0.4,
+                        opacity: opVal
+                    });
+                } else {
+                    layer.setStyle({ 
+                        fillOpacity: opVal,
+                        opacity: opVal
+                    });
+                }
+            } else {
+                if (map.hasLayer(layer)) {
+                    map.removeLayer(layer);
+                }
+            }
+            updateCardStyles();
+        }
+
+        function updateOpacity(layerKey) {
+            const val = document.getElementById(`slider-opacity-${layerKey}`).value;
+            document.getElementById(`txt-opacity-${layerKey}`).innerText = `${val}%`;
+            opacities[layerKey] = parseFloat(val) / 100;
+            
+            const chk = document.getElementById(`layer-chk-${layerKey}`);
+            const layer = layerGroups[layerKey];
+            
+            if (layer && chk.checked && map.hasLayer(layer)) {
+                if (layerKey === 'ippkh') {
+                    layer.setStyle({ 
+                        fillOpacity: opacities[layerKey] * 0.4,
+                        opacity: opacities[layerKey]
+                    });
+                } else {
+                    layer.setStyle({ 
+                        fillOpacity: opacities[layerKey],
+                        opacity: opacities[layerKey]
+                    });
+                }
+            }
+        }
+
+        function toggleReserves() {
+            const chk = document.getElementById('layer-chk-reserves');
+            if (chk.checked) {
+                reserveMarkersGroup.addTo(map);
+            } else {
+                map.removeLayer(reserveMarkersGroup);
+            }
+        }
+
+        // WMS Layer Integrations
+        function toggleWMS(wmsKey) {
+            const chk = document.getElementById(`wms-chk-${wmsKey}`);
+            
+            const wmsUrls = {
+                hutan: "https://geoportal.esdm.go.id/gis1/services/Kawasan_Hutan/MapServer/WMSServer",
+                listrik: "https://geoportal.esdm.go.id/gis5/services/Jaringan_Listrik/MapServer/WMSServer",
+                panas: "https://geoportal.esdm.go.id/gis4/services/BGD_TU/Potensi_Sumber_Daya_dan_Cadangan_Panas_Bumi/MapServer/WMSServer",
+                gempa: "https://geoportal.esdm.go.id/gis2/services/Kebencanaan/KRB_Gempa_Bumi/MapServer/WMSServer"
+            };
+
+            if (chk.checked) {
+                if (!wmsLayers[wmsKey]) {
+                    wmsLayers[wmsKey] = L.tileLayer.wms(wmsUrls[wmsKey], {
+                        layers: '0',
+                        format: 'image/png',
+                        transparent: true,
+                        opacity: 0.65
+                    });
+                }
+                wmsLayers[wmsKey].addTo(map);
+            } else {
+                if (wmsLayers[wmsKey] && map.hasLayer(wmsLayers[wmsKey])) {
+                    map.removeLayer(wmsLayers[wmsKey]);
+                }
+            }
+        }
+
+        // Basemap Switcher & Metadata Updated
+        function onBasemapSelect() {
+            const val = document.getElementById('basemap-select').value;
+            
+            // Remove current basemap
+            map.removeLayer(basemaps[activeBasemap]);
+            
+            // Add new basemap
+            activeBasemap = val;
+            basemaps[activeBasemap].addTo(map);
+            
+            // Update metadata descriptions
+            const mProvider = document.getElementById('meta-provider');
+            const mRes = document.getElementById('meta-res');
+            const mSensor = document.getElementById('meta-sensor');
+            const mChar = document.getElementById('meta-char');
+
+            if (val === 'maxar') {
+                mProvider.innerText = "Maxar Technologies / Esri";
+                mRes.innerText = "30 cm - 50 cm / pixel";
+                mSensor.innerText = "WorldView-3 / GeoEye-1";
+                mChar.innerText = "Citra satelit resolusi komersial ultra tinggi. Sangat tajam untuk mendeteksi batas WIUP, kontur bukaan lahan tambang, dan hauling road.";
+            } else if (val === 'google_hybrid') {
+                mProvider.innerText = "Google / Airbus CNES";
+                mRes.innerText = "15 cm - 50 cm / pixel";
+                mSensor.innerText = "Pleiades / Spot-6 / Spot-7";
+                mChar.innerText = "Citra satelit resolusi tinggi yang dilengkapi dengan overlay jalan, nama kabupaten, serta toponimi lengkap untuk kemudahan navigasi.";
+            } else if (val === 'google_satellite') {
+                mProvider.innerText = "Google Earth";
+                mRes.innerText = "15 cm - 50 cm / pixel";
+                mSensor.innerText = "Pleiades Neo / Satelit Optik";
+                mChar.innerText = "Kompilasi citra satelit murni bebas awan. Menampilkan tutupan lahan alami Sultra dengan warna yang seimbang.";
+            } else if (val === 'carto') {
+                mProvider.innerText = "CartoDB Positron";
+                mRes.innerText = "Vector Engine (Bebas Distorsi)";
+                mSensor.innerText = "Peta Jalan Monokrom Terang";
+                mChar.innerText = "Latar belakang monokromatik terang yang sangat membantu menonjolkan batas polygon tambang WIUP yang berwarna-warni tanpa distorsi.";
+            } else {
+                mProvider.innerText = "OpenStreetMap Contributors";
+                mRes.innerText = "Vector Standard";
+                mSensor.innerText = "OpenStreetMap Raster";
+                mChar.innerText = "Peta referensi standard untuk rute jalan, fasilitas, sungai, dan navigasi pemukiman regional.";
+            }
+        }
+
+        // Fill Search Selectboxes
+        function populateDropdowns() {
+            const compSelect = document.getElementById('search-company-select');
+            const resSelect = document.getElementById('search-reserve-select');
+
+            // Unique Companies List
+            let companies = [];
+            if (wiupGeo && wiupGeo.features) {
+                wiupGeo.features.forEach(f => {
+                    const name = f.properties && f.properties.nama_usaha;
+                    if (name && !companies.includes(name)) {
+                        companies.push(name);
+                    }
+                });
+            }
+            companies.sort();
+            
+            companies.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.innerText = c;
+                compSelect.appendChild(opt);
+            });
+
+            // Titik Cadangan List
+            reserves.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.nama;
+                opt.innerText = r.nama;
+                resSelect.appendChild(opt);
+            });
+        }
+
+        // Calculate and Render HUD stats
+        function calculateStats() {
+            let totalIup = 0;
+            let totalArea = 0;
+            let totalIppkh = 0;
+
+            if (wiupGeo && wiupGeo.features) {
+                totalIup = wiupGeo.features.filter(f => (f.properties.jenis_izin || "IUP").trim().toUpperCase() === "IUP").length;
+                
+                wiupGeo.features.forEach(f => {
+                    totalArea += parseFloat(f.properties.luas_sk || 0);
+                    if (f.properties.no_ppkh && f.properties.no_ppkh !== "null" && f.properties.no_ppkh.trim() !== "") {
+                        totalIppkh += parseFloat(f.properties.luas_ppkh || 0);
+                    }
+                });
+            }
+
+            // Formatter helper
+            const numFormat = (num) => Math.round(num).toLocaleString('id-ID');
+
+            document.getElementById('stats-total-iup').innerText = `${totalIup} IUP`;
+            document.getElementById('stats-total-luas').innerText = `${numFormat(totalArea)} Ha`;
+            document.getElementById('stats-total-ippkh').innerText = `${numFormat(totalIppkh)} Ha`;
+
+            document.getElementById('hud-total-iup').innerText = `${totalIup}`;
+            document.getElementById('hud-total-area').innerText = `${Math.round(totalArea/1000)}k ha`;
+            document.getElementById('hud-total-ippkh').innerText = `${Math.round(totalIppkh/1000)}k ha`;
+        }
+
+        // Helper: Calculate Geometry Centroid
+        function getCentroid(geometry) {
+            if (!geometry) return null;
+            const type = geometry.type;
+            const coords = geometry.coordinates;
+
+            try {
+                if (type === "Point") {
+                    return [coords[1], coords[0]];
+                }
+                
+                let lats = [];
+                let lons = [];
+
+                if (type === "Polygon") {
+                    coords[0].forEach(p => {
+                        lons.push(p[0]);
+                        lats.push(p[1]);
+                    });
+                } else if (type === "MultiPolygon") {
+                    coords.forEach(poly => {
+                        poly[0].forEach(p => {
+                            lons.push(p[0]);
+                            lats.push(p[1]);
+                        });
+                    });
+                }
+
+                if (lats.length > 0 && lons.length > 0) {
+                    const avgLat = lats.reduce((a, b) => a + b, 0) / lats.length;
+                    const avgLon = lons.reduce((a, b) => a + b, 0) / lons.length;
+                    return [avgLat, avgLon];
+                }
+            } catch (e) {
+                console.error("Centroid calculation error:", e);
+            }
+            return null;
+        }
+
+        // On Company Autocomplete select
+        function onCompanySelect() {
+            const compSelect = document.getElementById('search-company-select');
+            const compName = compSelect.value;
+            
+            // Clear other selects
+            document.getElementById('search-reserve-select').value = "";
+            
+            if (searchHighlightLayer) {
+                map.removeLayer(searchHighlightLayer);
+                searchHighlightLayer = null;
+            }
+
+            if (!compName) return;
+
+            // Search in WIUP and Vale KK
+            let targetFeature = null;
+            if (wiupGeo && wiupGeo.features) {
+                targetFeature = wiupGeo.features.find(f => f.properties && f.properties.nama_usaha === compName);
+            }
+            if (!targetFeature && valeGeo && valeGeo.features) {
+                targetFeature = valeGeo.features.find(f => f.properties && f.properties.nama_usaha === compName);
+            }
+
+            if (targetFeature) {
+                const center = getCentroid(targetFeature.geometry);
+                if (center) {
+                    // Fly to target
+                    map.flyTo(center, 13, { duration: 1.5 });
+                    
+                    // Create red bright highlight
+                    searchHighlightLayer = L.geoJSON(targetFeature, {
+                        style: function() {
+                            return { fillColor: "#ef4444", color: "#ef4444", weight: 4, fillOpacity: 0.7 };
+                        }
+                    }).addTo(map);
+                    
+                    // Add Tooltip Info
+                    const props = targetFeature.properties || {};
+                    const popupText = `
+                        <div class="text-xs p-1 select-none font-sans font-bold text-red-500">
+                            🎯 TARGET KONSESI TERKUNCI:<br>
+                            ${props.nama_usaha}<br>
+                            <span class="text-[10px] text-on-surface font-normal">SK: ${props.sk_iup || '-'}</span>
+                        </div>
+                    `;
+                    searchHighlightLayer.bindPopup(popupText).openPopup(center);
+                }
+            }
+        }
+
+        // On Reserve Point select
+        function onReserveSelect() {
+            const resSelect = document.getElementById('search-reserve-select');
+            const resName = resSelect.value;
+
+            // Clear other selects
+            document.getElementById('search-company-select').value = "";
+
+            if (searchHighlightLayer) {
+                map.removeLayer(searchHighlightLayer);
+                searchHighlightLayer = null;
+            }
+
+            if (!resName) return;
+
+            const resPt = reserves.find(r => r.nama === resName);
+            if (resPt) {
+                const coord = [resPt.latitude, resPt.longitude];
+                map.flyTo(coord, 14, { duration: 1.5 });
+
+                // Highlight circle
+                searchHighlightLayer = L.circle(coord, {
+                    color: '#ef4444',
+                    fillColor: '#ef4444',
+                    fillOpacity: 0.3,
+                    radius: 600,
+                    weight: 3
+                }).addTo(map);
+
+                const popupText = `
+                    <div class="text-xs p-1 font-sans font-bold text-red-500">
+                        🎯 TARGET CADANGAN TERKUNCI:<br>
+                        ${resPt.nama}
+                    </div>
+                `;
+                searchHighlightLayer.bindPopup(popupText).openPopup(coord);
+            }
+        }
+
+        // Reset and Clear highlights
+        function clearSearch() {
+            document.getElementById('search-company-select').value = "";
+            document.getElementById('search-reserve-select').value = "";
+            
+            if (searchHighlightLayer) {
+                map.removeLayer(searchHighlightLayer);
+                searchHighlightLayer = null;
+            }
+            
+            map.closePopup();
+            resetMap();
+        }
+
+        function resetMap() {
+            map.flyTo([-4.12, 122.10], 8.5, { duration: 1.2 });
+        }
+    </script>
+</body>
+</html>
